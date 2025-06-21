@@ -1,7 +1,7 @@
 // src/components/Calculator.jsx
 import React, { useCallback, useMemo, useState } from 'react';
 
-/** KeyButton – reusable square button (uniform color) */
+/** Generic square button (uniform color) */
 function KeyButton({ label, onClick }) {
   return (
     <button
@@ -13,7 +13,7 @@ function KeyButton({ label, onClick }) {
   );
 }
 
-/** Display – shows last operation and current Life Points */
+/** Display panel */
 function Display({ lastOp, value }) {
   return (
     <div className="p-4 border-b border-gray-700">
@@ -24,17 +24,18 @@ function Display({ lastOp, value }) {
 }
 
 export default function Calculator() {
-  /* -------------------------------------------------------------------------- */
-  /* State                                                                      */
-  /* -------------------------------------------------------------------------- */
+  /* State */
   const [lp, setLp] = useState(8000);
   const [buffer, setBuffer] = useState('');
   const [pendingOp, setPendingOp] = useState(null); // '+' | '-' | null
   const [lastOp, setLastOp] = useState('');
+  const [history, setHistory] = useState([]); // stack of previous lp values
 
-  /* -------------------------------------------------------------------------- */
-  /* Helpers                                                                    */
-  /* -------------------------------------------------------------------------- */
+  /* Helpers */
+  const pushHistory = useCallback((prev) => {
+    setHistory((h) => [...h, prev]);
+  }, []);
+
   const flushBuffer = useCallback(() => {
     if (!buffer) return 0;
     const val = parseInt(buffer, 10);
@@ -46,29 +47,26 @@ export default function Calculator() {
     if (!pendingOp) return;
     const start = lp;
     const result = pendingOp === '+' ? start + operand : start - operand;
+    pushHistory(start);
     setLastOp(`${start} ${pendingOp} ${operand} = ${result}`);
     setLp(Math.max(result, 0));
-  }, [lp, pendingOp]);
+  }, [lp, pendingOp, pushHistory]);
 
-  /* -------------------------------------------------------------------------- */
-  /* Handlers                                                                   */
-  /* -------------------------------------------------------------------------- */
+  /* Handlers */
   const handleDigit = useCallback((d) => {
-    setBuffer(prev => (prev === '0' ? d : prev + d));
+    setBuffer((prev) => (prev === '0' ? d : prev + d));
   }, []);
 
   const handleBack = useCallback(() => {
-    setBuffer(prev => (prev.length > 1 ? prev.slice(0, -1) : ''));
+    setBuffer((prev) => (prev.length > 1 ? prev.slice(0, -1) : ''));
   }, []);
 
   const handleOperator = useCallback((op) => {
     const operand = flushBuffer();
     if (operand) applyPending(operand);
-    // Show immediate feedback so user can confirm operator
-    const baseVal = operand ? (pendingOp ? lp : parseInt(lp) + 0) : lp;
-    setLastOp(`${baseVal} ${op}`);
+    setLastOp(`${lp} ${op}`);
     setPendingOp(op);
-  }, [flushBuffer, applyPending, lp, pendingOp]);
+  }, [flushBuffer, applyPending, lp]);
 
   const handleEquals = useCallback(() => {
     const operand = flushBuffer();
@@ -79,26 +77,43 @@ export default function Calculator() {
   }, [flushBuffer, applyPending, pendingOp]);
 
   const presetHandler = useCallback((delta, label) => {
-    setLp(prev => {
+    setLp((prev) => {
       const next = Math.max(prev - delta, 0);
+      pushHistory(prev);
       setLastOp(`${label}: ${prev} - ${delta} = ${next}`);
       return next;
     });
+  }, [pushHistory]);
+
+  const undoHandler = useCallback(() => {
+    setHistory((h) => {
+      if (h.length === 0) return h;
+      const prev = h[h.length - 1];
+      setLp(prev);
+      setLastOp(`Undo → ${prev}`);
+      return h.slice(0, -1);
+    });
   }, []);
 
-  /* -------------------------------------------------------------------------- */
-  /* Derived                                                                    */
-  /* -------------------------------------------------------------------------- */
+  const resetHandler = useCallback(() => {
+    pushHistory(lp);
+    setLp(8000);
+    setBuffer('');
+    setPendingOp(null);
+    setLastOp('Reset → 8000');
+  }, [lp, pushHistory]);
+
+  /* Derived */
   const displayValue = buffer || String(lp);
 
-  const keypadRows = useMemo(() => ([
+  const keypadRows = useMemo(() => [
     ['1', '2', '3', '←'],
     ['4', '5', '6', '+'],
     ['7', '8', '9', '-'],
     ['0', '00', '000', '='],
-  ]), []);
+  ], []);
 
-  const presets = useMemo(() => ([
+  const presets = useMemo(() => [
     { label: 'A', delta: 300 },
     { label: 'B', delta: 300 },
     { label: 'C', delta: 300 },
@@ -106,17 +121,14 @@ export default function Calculator() {
     { label: 'E', delta: 900 },
     { label: 'F', delta: 900 },
     { label: 'G', delta: 900 },
-  ]), []);
+  ], []);
 
-  /* -------------------------------------------------------------------------- */
-  /* Render                                                                     */
-  /* -------------------------------------------------------------------------- */
+  /* Render */
   return (
     <div className="w-full max-w-sm space-y-6">
-      {/* Calculator */}
+      {/* Calculator Card */}
       <div className="bg-gray-800 rounded-xl shadow-lg">
         <Display lastOp={lastOp} value={displayValue} />
-
         <div className="p-4 space-y-2">
           {keypadRows.map((row, r) => (
             <div key={r} className="grid grid-cols-4 gap-2">
@@ -131,13 +143,19 @@ export default function Calculator() {
         </div>
       </div>
 
-      {/* Presets */}
+      {/* Preset Card */}
       <div className="bg-gray-800 rounded-xl shadow-lg p-4">
         <div className="grid grid-cols-3 gap-2">
           {presets.map(({ label, delta }) => (
             <KeyButton key={label} label={label} onClick={() => presetHandler(delta, label)} />
           ))}
         </div>
+      </div>
+
+      {/* Undo & Reset Card */}
+      <div className="bg-gray-800 rounded-xl shadow-lg p-4 flex justify-center gap-4">
+        <KeyButton label="Undo" onClick={undoHandler} />
+        <KeyButton label="Reset" onClick={resetHandler} />
       </div>
     </div>
   );
