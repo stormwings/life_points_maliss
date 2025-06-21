@@ -58,8 +58,8 @@ export default function Calculator() {
     ['0', '00', '000', '='],
   ];
 
-  // Botones adicionales (placeholders)
-  const extraButtons = ['A', 'B', 'C', 'D', 'E', 'F'];
+  // Botones adicionales: restan 300 para A-D, 900 para E-G
+  const extraButtons = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
   return (
     <div className="w-full max-w-sm space-y-4">
@@ -107,19 +107,20 @@ export default function Calculator() {
         </div>
       </div>
 
-      {/* Card adicional con 6 botones */}
+      {/* Card adicional con botones especiales */}
       <div className="mt-6 bg-gray-800 rounded-xl shadow-lg p-4">
         <div className="grid grid-cols-3 gap-2">
           {extraButtons.map(key => (
             <button
               key={key}
               onClick={() => {
-                if ([ 'A', 'B', 'C', 'D' ].includes(key)) {
-                  setDisplay(prev => {
-                    const newVal = parseInt(prev, 10) - 300;
-                    return String(newVal >= 0 ? newVal : 0);
-                  });
-                }
+                setDisplay(prev => {
+                  const before = parseInt(prev, 10);
+                  const delta = ['E', 'F', 'G'].includes(key) ? 900 : 300;
+                  const newVal = before - delta >= 0 ? before - delta : 0;
+                  setLastOpText(`${key}: ${before} - ${delta} = ${newVal}`);
+                  return String(newVal);
+                });
               }}
               className="bg-gray-700 hover:bg-gray-600 text-white font-medium text-lg rounded-lg aspect-square flex items-center justify-center"
             >
