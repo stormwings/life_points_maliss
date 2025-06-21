@@ -126,12 +126,15 @@ export default function Calculator() {
     setBuffer('');
     setPendingOp(null);
     setLastOp('Reset → 8000');
+    // also re-enable all presets
+    setDisabledPresets(new Set());
+    setPresetHistory([]);
   }, [lp, pushHistory]);
 
   const resetPresetsHandler = useCallback(() => {
     setDisabledPresets(new Set());
     setPresetHistory([]);
-    setLastOp('Presets re-enabled');
+    setLastOp('Presets re‑enabled');
   }, []);
 
   /* Derived */
@@ -211,7 +214,7 @@ export default function Calculator() {
               onClick={() => presetHandler(delta, label)}
             />
           ))}
-          <KeyButton label="Reset P" onClick={resetPresetsHandler} />
+          <KeyButton label="Reset T" onClick={resetPresetsHandler} />
         </div>
       </div>
 
