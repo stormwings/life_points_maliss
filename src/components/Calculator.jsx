@@ -30,9 +30,9 @@ export default function Calculator() {
   /* State */
   const [lp, setLp] = useState(8000);
   const [buffer, setBuffer] = useState('');
-  const [pendingOp, setPendingOp] = useState(null); // '+' | '-' | null
+  const [pendingOp, setPendingOp] = useState(null);
   const [lastOp, setLastOp] = useState('');
-  const [history, setHistory] = useState([]); // stack of previous lp values
+  const [history, setHistory] = useState([]);
   const [disabledPresets, setDisabledPresets] = useState(new Set());
 
   /* Helpers */
@@ -94,24 +94,27 @@ export default function Calculator() {
   );
 
   const undoHandler = useCallback(() => {
-    setHistory((h) => {
+    // Pop the last saved LP from history and restore it
+    setHistory(h => {
       if (h.length === 0) return h;
-      const prev = h[h.length - 1];
+      const current = lp;
+      const hCopy = [...h];
+      const prev = hCopy.pop();
       setLp(prev);
-      setLastOp(`Undo → ${prev}`);
-      return h.slice(0, -1);
+      setLastOp(`Undo: ${current} → ${prev}`);
+      return hCopy;
     });
     setPendingOp(null);
     setBuffer('');
-  }, []);
+  }, [lp]);
 
-  const resetHandler = useCallback(() => {
-    pushHistory(lp);
-    setLp(8000);
-    setBuffer('');
-    setPendingOp(null);
-    setLastOp('Reset → 8000');
-  }, [lp, pushHistory]);
+const resetHandler = useCallback(() => {
+  pushHistory(lp);
+  setLp(8000);
+  setBuffer('');
+  setPendingOp(null);
+  setLastOp('Reset → 8000');
+}, [lp, pushHistory]);
 
   const resetPresetsHandler = useCallback(() => {
     setDisabledPresets(new Set());
@@ -120,7 +123,7 @@ export default function Calculator() {
 
   /* Derived */
   const displayValue = buffer || String(lp);
-  const digitsDisabled = pendingOp === null; // disable digits until '+' or '-' pressed
+  const digitsDisabled = pendingOp === null;
 
   const keypadRows = useMemo(
     () => [
@@ -134,13 +137,13 @@ export default function Calculator() {
 
   const presets = useMemo(
     () => [
-      { label: 'A', delta: 300 },
-      { label: 'B', delta: 300 },
-      { label: 'C', delta: 300 },
-      { label: 'D', delta: 300 },
-      { label: 'E', delta: 900 },
-      { label: 'F', delta: 900 },
-      { label: 'G', delta: 900 },
+      { label: 'dormouse', delta: 300 },
+      { label: 'rabbit', delta: 300 },
+      { label: 'cheesy', delta: 300 },
+      { label: 'hare', delta: 300 },
+      { label: 'ransom', delta: 900 },
+      { label: 'binder', delta: 900 },
+      { label: 'crypter', delta: 900 },
     ],
     []
   );
@@ -194,7 +197,7 @@ export default function Calculator() {
               onClick={() => presetHandler(delta, label)}
             />
           ))}
-          <KeyButton label="Reset Turn" onClick={resetPresetsHandler} />
+          <KeyButton label="Reset P" onClick={resetPresetsHandler} />
         </div>
       </div>
 
