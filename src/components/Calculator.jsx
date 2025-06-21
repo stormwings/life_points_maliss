@@ -34,9 +34,10 @@ export default function Calculator() {
   const [lastOp, setLastOp] = useState('');
   const [history, setHistory] = useState([]);
   const [disabledPresets, setDisabledPresets] = useState(new Set());
+  const [presetHistory, setPresetHistory] = useState([]);
 
   /* Helpers */
-  const pushHistory = useCallback((prev) => setHistory((h) => [...h, prev]), []);
+  const pushHistory = useCallback(prev => setHistory(h => [...h, prev]), []);
 
   const flushBuffer = useCallback(() => {
     if (!buffer) return 0;
@@ -46,7 +47,7 @@ export default function Calculator() {
   }, [buffer]);
 
   const applyPending = useCallback(
-    (operand) => {
+    operand => {
       if (!pendingOp) return;
       const start = lp;
       const result = pendingOp === '+' ? start + operand : start - operand;
@@ -58,12 +59,12 @@ export default function Calculator() {
   );
 
   /* Handlers */
-  const handleDigit = useCallback((d) => setBuffer((prev) => (prev === '0' ? d : prev + d)), []);
+  const handleDigit = useCallback(d => setBuffer(prev => (prev === '0' ? d : prev + d)), []);
 
-  const handleBack = useCallback(() => setBuffer((prev) => (prev.length > 1 ? prev.slice(0, -1) : '')), []);
+  const handleBack = useCallback(() => setBuffer(prev => (prev.length > 1 ? prev.slice(0, -1) : '')), []);
 
   const handleOperator = useCallback(
-    (op) => {
+    op => {
       const operand = flushBuffer();
       if (operand) applyPending(operand);
       setLastOp(`${lp} ${op}`);
@@ -82,19 +83,19 @@ export default function Calculator() {
 
   const presetHandler = useCallback(
     (delta, label) => {
-      setLp((prev) => {
+      setLp(prev => {
         const next = Math.max(prev - delta, 0);
         pushHistory(prev);
         setLastOp(`${label}: ${prev} - ${delta} = ${next}`);
         return next;
       });
-      setDisabledPresets((s) => new Set([...s, label]));
+      setDisabledPresets(s => new Set([...s, label]));
+      setPresetHistory(ph => [...ph, label]);
     },
     [pushHistory]
   );
 
   const undoHandler = useCallback(() => {
-    // Pop the last saved LP from history and restore it
     setHistory(h => {
       if (h.length === 0) return h;
       const current = lp;
@@ -106,19 +107,31 @@ export default function Calculator() {
     });
     setPendingOp(null);
     setBuffer('');
+    setPresetHistory(ph => {
+      if (ph.length === 0) return ph;
+      const phCopy = [...ph];
+      const lastLabel = phCopy.pop();
+      setDisabledPresets(s => {
+        const newSet = new Set(s);
+        newSet.delete(lastLabel);
+        return newSet;
+      });
+      return phCopy;
+    });
   }, [lp]);
 
-const resetHandler = useCallback(() => {
-  pushHistory(lp);
-  setLp(8000);
-  setBuffer('');
-  setPendingOp(null);
-  setLastOp('Reset → 8000');
-}, [lp, pushHistory]);
+  const resetHandler = useCallback(() => {
+    pushHistory(lp);
+    setLp(8000);
+    setBuffer('');
+    setPendingOp(null);
+    setLastOp('Reset → 8000');
+  }, [lp, pushHistory]);
 
   const resetPresetsHandler = useCallback(() => {
     setDisabledPresets(new Set());
-    setLastOp('Presets re‑enabled');
+    setPresetHistory([]);
+    setLastOp('Presets re-enabled');
   }, []);
 
   /* Derived */
@@ -137,13 +150,13 @@ const resetHandler = useCallback(() => {
 
   const presets = useMemo(
     () => [
-      { label: 'dormouse', delta: 300 },
-      { label: 'rabbit', delta: 300 },
-      { label: 'cheesy', delta: 300 },
-      { label: 'hare', delta: 300 },
-      { label: 'ransom', delta: 900 },
-      { label: 'binder', delta: 900 },
-      { label: 'crypter', delta: 900 },
+      { label: 'Dormouse', delta: 300 },
+      { label: 'Rabbit', delta: 300 },
+      { label: 'Cheesy', delta: 300 },
+      { label: 'Hare', delta: 300 },
+      { label: 'Ransom', delta: 900 },
+      { label: 'Binder', delta: 900 },
+      { label: 'Crypter', delta: 900 },
     ],
     []
   );
@@ -157,7 +170,7 @@ const resetHandler = useCallback(() => {
         <div className="p-4 space-y-2">
           {keypadRows.map((row, r) => (
             <div key={r} className="grid grid-cols-4 gap-2">
-              {row.map((k) => {
+              {row.map(k => {
                 if (/^\d+$/.test(k))
                   return (
                     <KeyButton
@@ -177,8 +190,9 @@ const resetHandler = useCallback(() => {
                     />
                   );
                 if (['+', '-'].includes(k))
-                  return <KeyButton key={k} label={k} onClick={() => handleOperator(k)} />;
-                // '='
+                  return (
+                    <KeyButton key={k} label={k} onClick={() => handleOperator(k)} />
+                  );
                 return <KeyButton key={k} label={k} onClick={handleEquals} />;
               })}
             </div>
