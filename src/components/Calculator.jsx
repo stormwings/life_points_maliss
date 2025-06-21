@@ -1,23 +1,12 @@
 // src/components/Calculator.jsx
 import React, { useCallback, useMemo, useState } from 'react';
 
-/**
- * KeyButton – reusable square button used by the calculator keypad.
- * Accepts a `label`, a click handler and an optional `variant` for color-coding.
- */
-function KeyButton({ label, onClick, variant = 'default' }) {
-  const base = 'text-white font-medium text-xl rounded-lg aspect-square flex items-center justify-center';
-  const palettes = {
-    default: 'bg-gray-700 hover:bg-gray-600',
-    operator: 'bg-yellow-500 hover:bg-yellow-400',
-    equals: 'bg-blue-600 hover:bg-blue-500',
-    back: 'bg-purple-600 hover:bg-purple-500',
-  };
-
+/** KeyButton – reusable square button (uniform color) */
+function KeyButton({ label, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`${base} ${palettes[variant]}`}
+      className="bg-gray-700 hover:bg-gray-600 text-white font-medium text-xl rounded-lg aspect-square flex items-center justify-center"
     >
       {label}
     </button>
@@ -34,36 +23,35 @@ function Display({ lastOp, value }) {
   );
 }
 
-/** Calculator – main component */
 export default function Calculator() {
   /* -------------------------------------------------------------------------- */
   /* State                                                                      */
   /* -------------------------------------------------------------------------- */
-  const [lp, setLp] = useState(8000);         // current life points
-  const [buffer, setBuffer] = useState('');   // typed numeric buffer as string
+  const [lp, setLp] = useState(8000);
+  const [buffer, setBuffer] = useState('');
   const [pendingOp, setPendingOp] = useState(null); // '+' | '-' | null
-  const [lastOp, setLastOp] = useState('');   // textual feedback
+  const [lastOp, setLastOp] = useState('');
 
   /* -------------------------------------------------------------------------- */
   /* Helpers                                                                    */
   /* -------------------------------------------------------------------------- */
   const flushBuffer = useCallback(() => {
-    if (buffer === '') return 0;
-    const value = parseInt(buffer, 10);
+    if (!buffer) return 0;
+    const val = parseInt(buffer, 10);
     setBuffer('');
-    return value;
+    return val;
   }, [buffer]);
 
-  const applyPending = useCallback((value) => {
-    if (!pendingOp) return value;
-    const base = lp;
-    const result = pendingOp === '+' ? base + value : base - value;
-    setLastOp(`${base} ${pendingOp} ${value} = ${result}`);
+  const applyPending = useCallback((operand) => {
+    if (!pendingOp) return;
+    const start = lp;
+    const result = pendingOp === '+' ? start + operand : start - operand;
+    setLastOp(`${start} ${pendingOp} ${operand} = ${result}`);
     setLp(Math.max(result, 0));
   }, [lp, pendingOp]);
 
   /* -------------------------------------------------------------------------- */
-  /* Numeric input handlers                                                     */
+  /* Handlers                                                                   */
   /* -------------------------------------------------------------------------- */
   const handleDigit = useCallback((d) => {
     setBuffer(prev => (prev === '0' ? d : prev + d));
@@ -73,26 +61,23 @@ export default function Calculator() {
     setBuffer(prev => (prev.length > 1 ? prev.slice(0, -1) : ''));
   }, []);
 
-  /* -------------------------------------------------------------------------- */
-  /* Operator handlers                                                          */
-  /* -------------------------------------------------------------------------- */
   const handleOperator = useCallback((op) => {
-    const value = flushBuffer();
-    if (value) applyPending(value);
+    const operand = flushBuffer();
+    if (operand) applyPending(operand);
+    // Show immediate feedback so user can confirm operator
+    const baseVal = operand ? (pendingOp ? lp : parseInt(lp) + 0) : lp;
+    setLastOp(`${baseVal} ${op}`);
     setPendingOp(op);
-  }, [flushBuffer, applyPending]);
+  }, [flushBuffer, applyPending, lp, pendingOp]);
 
   const handleEquals = useCallback(() => {
-    const value = flushBuffer();
-    if (value || pendingOp) {
-      applyPending(value);
+    const operand = flushBuffer();
+    if (operand || pendingOp) {
+      applyPending(operand);
       setPendingOp(null);
     }
   }, [flushBuffer, applyPending, pendingOp]);
 
-  /* -------------------------------------------------------------------------- */
-  /* Special preset buttons                                                     */
-  /* -------------------------------------------------------------------------- */
   const presetHandler = useCallback((delta, label) => {
     setLp(prev => {
       const next = Math.max(prev - delta, 0);
@@ -102,11 +87,10 @@ export default function Calculator() {
   }, []);
 
   /* -------------------------------------------------------------------------- */
-  /* Derived values                                                             */
+  /* Derived                                                                    */
   /* -------------------------------------------------------------------------- */
   const displayValue = buffer || String(lp);
 
-  /** Rows for the main keypad (4 × 4) */
   const keypadRows = useMemo(() => ([
     ['1', '2', '3', '←'],
     ['4', '5', '6', '+'],
@@ -114,7 +98,6 @@ export default function Calculator() {
     ['0', '00', '000', '='],
   ]), []);
 
-  /** Extra preset buttons */
   const presets = useMemo(() => ([
     { label: 'A', delta: 300 },
     { label: 'B', delta: 300 },
@@ -130,53 +113,29 @@ export default function Calculator() {
   /* -------------------------------------------------------------------------- */
   return (
     <div className="w-full max-w-sm space-y-6">
-      {/* Card: Calculator */}
+      {/* Calculator */}
       <div className="bg-gray-800 rounded-xl shadow-lg">
         <Display lastOp={lastOp} value={displayValue} />
 
-        {/* Keypad */}
         <div className="p-4 space-y-2">
-          {keypadRows.map((row, rIdx) => (
-            <div key={rIdx} className="grid grid-cols-4 gap-2">
-              {row.map((key) => {
-                if (/^\d+$/.test(key)) {
-                  // digits and multiples of 0
-                  return (
-                    <KeyButton key={key} label={key} onClick={() => handleDigit(key)} />
-                  );
-                }
-
-                if (key === '←') {
-                  return (
-                    <KeyButton key={key} label={key} onClick={handleBack} variant="back" />
-                  );
-                }
-
-                if (['+', '-'].includes(key)) {
-                  return (
-                    <KeyButton key={key} label={key} onClick={() => handleOperator(key)} variant="operator" />
-                  );
-                }
-
-                // '='
-                return (
-                  <KeyButton key={key} label={key} onClick={handleEquals} variant="equals" />
-                );
+          {keypadRows.map((row, r) => (
+            <div key={r} className="grid grid-cols-4 gap-2">
+              {row.map((k) => {
+                if (/^\d+$/.test(k)) return <KeyButton key={k} label={k} onClick={() => handleDigit(k)} />;
+                if (k === '←') return <KeyButton key={k} label={k} onClick={handleBack} />;
+                if (['+', '-'].includes(k)) return <KeyButton key={k} label={k} onClick={() => handleOperator(k)} />;
+                return <KeyButton key={k} label={k} onClick={handleEquals} />;
               })}
             </div>
           ))}
         </div>
       </div>
 
-      {/* Card: Preset adjustments */}
+      {/* Presets */}
       <div className="bg-gray-800 rounded-xl shadow-lg p-4">
         <div className="grid grid-cols-3 gap-2">
           {presets.map(({ label, delta }) => (
-            <KeyButton
-              key={label}
-              label={label}
-              onClick={() => presetHandler(delta, label)}
-            />
+            <KeyButton key={label} label={label} onClick={() => presetHandler(delta, label)} />
           ))}
         </div>
       </div>
