@@ -101,6 +101,8 @@ export default function Calculator() {
       setLastOp(`Undo → ${prev}`);
       return h.slice(0, -1);
     });
+    setPendingOp(null);
+    setBuffer('');
   }, []);
 
   const resetHandler = useCallback(() => {
@@ -118,6 +120,7 @@ export default function Calculator() {
 
   /* Derived */
   const displayValue = buffer || String(lp);
+  const digitsDisabled = pendingOp === null; // disable digits until '+' or '-' pressed
 
   const keypadRows = useMemo(
     () => [
@@ -152,9 +155,27 @@ export default function Calculator() {
           {keypadRows.map((row, r) => (
             <div key={r} className="grid grid-cols-4 gap-2">
               {row.map((k) => {
-                if (/^\d+$/.test(k)) return <KeyButton key={k} label={k} onClick={() => handleDigit(k)} />;
-                if (k === '←') return <KeyButton key={k} label={k} onClick={handleBack} />;
-                if (['+', '-'].includes(k)) return <KeyButton key={k} label={k} onClick={() => handleOperator(k)} />;
+                if (/^\d+$/.test(k))
+                  return (
+                    <KeyButton
+                      key={k}
+                      label={k}
+                      disabled={digitsDisabled}
+                      onClick={() => handleDigit(k)}
+                    />
+                  );
+                if (k === '←')
+                  return (
+                    <KeyButton
+                      key={k}
+                      label={k}
+                      disabled={buffer === ''}
+                      onClick={handleBack}
+                    />
+                  );
+                if (['+', '-'].includes(k))
+                  return <KeyButton key={k} label={k} onClick={() => handleOperator(k)} />;
+                // '='
                 return <KeyButton key={k} label={k} onClick={handleEquals} />;
               })}
             </div>
@@ -173,7 +194,7 @@ export default function Calculator() {
               onClick={() => presetHandler(delta, label)}
             />
           ))}
-          <KeyButton label="Reset P" onClick={resetPresetsHandler} />
+          <KeyButton label="Reset Turn" onClick={resetPresetsHandler} />
         </div>
       </div>
 
