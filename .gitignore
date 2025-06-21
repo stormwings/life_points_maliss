@@ -1,0 +1,136 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ========================
+# Node / JavaScript
+# ========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+dist/
+.vite/
+.cache/
+coverage/
+*.local
+.env*
+!.env.example
+
+# ========================
+# Vite
+# ========================
+/public/build/
+/.public
+
+# ========================
+# Capacitor (web build artifacts)
+# ========================
+www/
+build/
+android/app/src/main/assets/public/
+ios/App/App/public/
+
+# ========================
+# Android (Capacitor/android/)
+# ========================
+android/.gradle/
+/android/app/build/
+/android/gradle/
+/android/.idea/
+/android/local.properties
+android/capacitor-cordova-android-plugins
+**/android/gradle-wrapper.jar
+
+# ========================
+# iOS (Capacitor/ios/)
+# ========================
+ios/Pods/
+/ios/build/
+/ios/*.xcworkspace/
+ios/Podfile.lock
+ios/App/App.xcworkspace/
+ios/App/DerivedData/
+/ios/App/Pods/
+/ios/App/xcuserdata/
+/ios/App/*.xcodeproj/project.xcworkspace/
+xcuserdata/
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata
+!*.xcworkspace/contents.xcworkspacedata
+
+# ========================
+# Logs
+# ========================
+*.log
+logs
+pids
+*.pid
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ========================
+# OS Files
+# ========================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+
+# ========================
+# IDE / Editor
+# ========================
+# VSCode
+.vscode/
+.history/
+.code-workspace
+
+# JetBrains (WebStorm, IntelliJ, etc)
+.idea/
+*.iml
+out/
+
+# ========================
+# Misc
+# ========================
+.sass-cache/
+.cache-loader/
+*.sublime-workspace
+*.sublime-project
+*.tmproj
+*.project
+*.classpath
+*.settings/
