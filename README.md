@@ -1,93 +1,126 @@
 # My MVP Template
 
-A standalone React + Vite + Capacitor starter. Clone this repo for each new mini-app.
+Plantilla standalone de React + Vite + Capacitor (Android). Clona este repo para cada nueva mini-app.
 
 ## Setup
 
-1. Clone this repository:
+1. Clona el repositorio:
    ```bash
    git clone https://github.com/your-org/my-mvp-template.git my-new-app
    cd my-new-app
-````
-
-2. Install dependencies:
-
+   ```
+2. Instala dependencias:
    ```bash
    npm install
    ```
 
 ## Development
 
-* **Web hot‑reload**:
-
+- **Web hot-reload**  
   ```bash
   npm run dev
-  ```
+  ```  
+  Abre [http://localhost:5173](http://localhost:5173).
 
-  Open [http://localhost:5173](http://localhost:5173).
-
-* **Build production**:
-
+- **Build production**  
   ```bash
   npm run build
   ```
 
-* **Preview production build**:
-
+- **Preview production build**  
   ```bash
   npm run preview
   ```
 
-* **Lint code**:
-
+- **Lint**  
   ```bash
   npm run lint
   ```
 
-## Capacitor Native
+## Capacitor (Android)
 
-1. Initialize Capacitor (only once):
-
+1. Inicializa Capacitor (una sola vez):
    ```bash
-   npx cap init com.yourdomain.app "AppName"
+   npm run init:capacitor
    ```
-2. Add Android or iOS when ready:
+   Que internamente hace:
+   ```bash
+   npx cap init com.yourdomain.app "AppName" --web-dir=dist
+   ```
 
+2. Añade Android:
    ```bash
    npx cap add android
-   npx cap add ios      # macOS + Xcode required
    ```
-3. Sync web assets after each `npm run build`:
 
+3. Después de cada build, sincroniza y abre Android Studio:
    ```bash
-   npx cap copy
-   ```
-4. Open native IDE:
-
-   ```bash
-   npx cap open android
-   npx cap open ios
+   npm run sync:android
+   npm run open:android
    ```
 
-## Configuration
+   - `npm run sync:android` → `npx cap sync android`  
+   - `npm run open:android` → `npx cap open android`
 
-* **`capacitor.config.json`**:
+4. Dentro de Android Studio, elige tu emulador y presiona ▶ Run.
 
-  * `appId`, `appName`: set your own.
-  * `webDir`: stays as `dist`.
-  * **Local dev**: to enable live‑reload, add:
+## Generar APK Release
 
+Para obtener tu APK en modo **release**, tienes dos opciones:
+
+### Opción A: Desde Android Studio
+
+1. Con Android Studio abierto, ve a **Build → Generate Signed Bundle / APK…**
+2. Selecciona **APK** y haz clic en **Next**.
+3. Configura tu **Keystore** (ruta, alias, contraseñas).
+4. Elige la variante **release** y termina el asistente.
+5. La APK generada estará en:
+   ```
+   android/app/build/outputs/apk/release/app-release.apk
+   ```
+
+### Opción B: Por línea de comandos con Gradle
+
+Desde la raíz del proyecto, ejecuta:
+```bash
+cd android
+./gradlew assembleRelease   # macOS/Linux
+# o en Windows:
+# gradlew.bat assembleRelease
+```
+La APK se generará en:
+```
+android/app/build/outputs/apk/release/app-release.apk
+```
+
+Para instalarla en un dispositivo o emulador:
+```bash
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+```
+
+## Configuración
+
+- **`capacitor.config.json`**  
+  - `appId`, `appName`: personaliza.  
+  - `webDir`: siempre `dist`.  
+  - Para live-reload en Android, añade:
     ```json
-    "server": { "url": "http://10.0.2.2:5173", "cleartext": true }
+    "server": {
+      "url": "http://10.0.2.2:5173",
+      "cleartext": true
+    }
     ```
 
-## Further Customization
+## Extras
 
-* Add any Vite or ESLint plugins by installing and updating `vite.config.js` or `.eslintrc`.
-* Include testing libraries or CI configs as needed.
+- Para instalar CLI de Capacitor local (ya está en `devDependencies`):
+  ```bash
+  npm install
+  ```
+- Si necesitas más plugins nativos (cámara, geolocalización…):
+  ```bash
+  npm install @capacitor/<plugin-name>
+  npm run sync:android
+  ```
 
-```
-
-With this setup, you can `git clone` the template for each new project, update names in `package.json` and `capacitor.config.json`, and start coding immediately.
-
-```
+Con esto tienes todo lo necesario para arrancar tu mini-app Android en segundos. ¡A codificar!
