@@ -1,105 +1,166 @@
 // src/components/Calculator.jsx
-import React, { useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 
+/**
+ * KeyButton – reusable square button used by the calculator keypad.
+ * Accepts a `label`, a click handler and an optional `variant` for color-coding.
+ */
+function KeyButton({ label, onClick, variant = 'default' }) {
+  const base = 'text-white font-medium text-xl rounded-lg aspect-square flex items-center justify-center';
+  const palettes = {
+    default: 'bg-gray-700 hover:bg-gray-600',
+    operator: 'bg-yellow-500 hover:bg-yellow-400',
+    equals: 'bg-blue-600 hover:bg-blue-500',
+    back: 'bg-purple-600 hover:bg-purple-500',
+  };
+
+  return (
+    <button
+      onClick={onClick}
+      className={`${base} ${palettes[variant]}`}
+    >
+      {label}
+    </button>
+  );
+}
+
+/** Display – shows last operation and current Life Points */
+function Display({ lastOp, value }) {
+  return (
+    <div className="p-4 border-b border-gray-700">
+      <div className="text-gray-400 text-sm h-5 truncate">{lastOp}</div>
+      <div className="text-white text-right text-4xl font-semibold truncate">{value}</div>
+    </div>
+  );
+}
+
+/** Calculator – main component */
 export default function Calculator() {
-  // Puntos de vida iniciales en 8000
-  const [display, setDisplay] = useState('8000');
-  const [accumulator, setAccumulator] = useState(null);
-  const [pendingOp, setPendingOp] = useState(null);
-  const [waiting, setWaiting] = useState(false);
-  const [lastOpText, setLastOpText] = useState(''); // guarda texto de última operación
+  /* -------------------------------------------------------------------------- */
+  /* State                                                                      */
+  /* -------------------------------------------------------------------------- */
+  const [lp, setLp] = useState(8000);         // current life points
+  const [buffer, setBuffer] = useState('');   // typed numeric buffer as string
+  const [pendingOp, setPendingOp] = useState(null); // '+' | '-' | null
+  const [lastOp, setLastOp] = useState('');   // textual feedback
 
-  const backspace = () => {
-    if (!waiting) setDisplay(prev => (prev.length > 1 ? prev.slice(0, -1) : '0'));
-  };
+  /* -------------------------------------------------------------------------- */
+  /* Helpers                                                                    */
+  /* -------------------------------------------------------------------------- */
+  const flushBuffer = useCallback(() => {
+    if (buffer === '') return 0;
+    const value = parseInt(buffer, 10);
+    setBuffer('');
+    return value;
+  }, [buffer]);
 
-  const inputValue = val => {
-    if (waiting) {
-      setDisplay(val);
-      setWaiting(false);
-    } else {
-      setDisplay(prev => (prev === '0' ? val : prev + val));
+  const applyPending = useCallback((value) => {
+    if (!pendingOp) return value;
+    const base = lp;
+    const result = pendingOp === '+' ? base + value : base - value;
+    setLastOp(`${base} ${pendingOp} ${value} = ${result}`);
+    setLp(Math.max(result, 0));
+  }, [lp, pendingOp]);
+
+  /* -------------------------------------------------------------------------- */
+  /* Numeric input handlers                                                     */
+  /* -------------------------------------------------------------------------- */
+  const handleDigit = useCallback((d) => {
+    setBuffer(prev => (prev === '0' ? d : prev + d));
+  }, []);
+
+  const handleBack = useCallback(() => {
+    setBuffer(prev => (prev.length > 1 ? prev.slice(0, -1) : ''));
+  }, []);
+
+  /* -------------------------------------------------------------------------- */
+  /* Operator handlers                                                          */
+  /* -------------------------------------------------------------------------- */
+  const handleOperator = useCallback((op) => {
+    const value = flushBuffer();
+    if (value) applyPending(value);
+    setPendingOp(op);
+  }, [flushBuffer, applyPending]);
+
+  const handleEquals = useCallback(() => {
+    const value = flushBuffer();
+    if (value || pendingOp) {
+      applyPending(value);
+      setPendingOp(null);
     }
-  };
+  }, [flushBuffer, applyPending, pendingOp]);
 
-  const performOp = op => {
-    const value = parseFloat(display);
-    let result = accumulator ?? value;
+  /* -------------------------------------------------------------------------- */
+  /* Special preset buttons                                                     */
+  /* -------------------------------------------------------------------------- */
+  const presetHandler = useCallback((delta, label) => {
+    setLp(prev => {
+      const next = Math.max(prev - delta, 0);
+      setLastOp(`${label}: ${prev} - ${delta} = ${next}`);
+      return next;
+    });
+  }, []);
 
-    // Construir texto de operación
-    if (accumulator != null && pendingOp) {
-      const before = accumulator;
-      setLastOpText(`${before} ${pendingOp} ${value}`);
-      switch (pendingOp) {
-        case '+': result = accumulator + value; break;
-        case '-': result = accumulator - value; break;
-        default: break;
-      }
-    } else if (op === '=') {
-      // si es '=', mostrar última operación completa
-      setLastOpText(lastOpText + ` = ${display}`);
-    } else {
-      // primer operador: mostrar valor y operador
-      setLastOpText(`${display} ${op}`);
-    }
+  /* -------------------------------------------------------------------------- */
+  /* Derived values                                                             */
+  /* -------------------------------------------------------------------------- */
+  const displayValue = buffer || String(lp);
 
-    setAccumulator(result);
-    setDisplay(String(result));
-    setPendingOp(op !== '=' ? op : null);
-    setWaiting(true);
-    if (op === '=') setAccumulator(null);
-  };
-
-  // Layout final de botones
-  const rows = [
+  /** Rows for the main keypad (4 × 4) */
+  const keypadRows = useMemo(() => ([
     ['1', '2', '3', '←'],
     ['4', '5', '6', '+'],
     ['7', '8', '9', '-'],
     ['0', '00', '000', '='],
-  ];
+  ]), []);
 
-  // Botones adicionales: restan 300 para A-D, 900 para E-G
-  const extraButtons = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  /** Extra preset buttons */
+  const presets = useMemo(() => ([
+    { label: 'A', delta: 300 },
+    { label: 'B', delta: 300 },
+    { label: 'C', delta: 300 },
+    { label: 'D', delta: 300 },
+    { label: 'E', delta: 900 },
+    { label: 'F', delta: 900 },
+    { label: 'G', delta: 900 },
+  ]), []);
 
+  /* -------------------------------------------------------------------------- */
+  /* Render                                                                     */
+  /* -------------------------------------------------------------------------- */
   return (
-    <div className="w-full max-w-sm space-y-4">
-      {/* Calculadora principal */}
+    <div className="w-full max-w-sm space-y-6">
+      {/* Card: Calculator */}
       <div className="bg-gray-800 rounded-xl shadow-lg">
-        {/* Display */}
-        <div className="p-4 border-b border-gray-700">
-          {/* Texto de última operación */}
-          <div className="text-gray-400 text-sm">
-            {lastOpText}
-          </div>
-          <div className="text-white text-right text-4xl font-semibold truncate">
-            {display}
-          </div>
-        </div>
+        <Display lastOp={lastOp} value={displayValue} />
 
-        {/* Teclado */}
+        {/* Keypad */}
         <div className="p-4 space-y-2">
-          {rows.map((row, r) => (
-            <div key={r} className="grid grid-cols-4 gap-2">
-              {row.map((btn, c) => {
-                const style =
-                  btn === '='            ? 'bg-blue-600 hover:bg-blue-500' :
-                  ['+','-'].includes(btn) ? 'bg-yellow-500 hover:bg-yellow-400' :
-                  btn === '←'            ? 'bg-purple-600 hover:bg-purple-500' :
-                                           'bg-gray-700 hover:bg-gray-600';
+          {keypadRows.map((row, rIdx) => (
+            <div key={rIdx} className="grid grid-cols-4 gap-2">
+              {row.map((key) => {
+                if (/^\d+$/.test(key)) {
+                  // digits and multiples of 0
+                  return (
+                    <KeyButton key={key} label={key} onClick={() => handleDigit(key)} />
+                  );
+                }
 
+                if (key === '←') {
+                  return (
+                    <KeyButton key={key} label={key} onClick={handleBack} variant="back" />
+                  );
+                }
+
+                if (['+', '-'].includes(key)) {
+                  return (
+                    <KeyButton key={key} label={key} onClick={() => handleOperator(key)} variant="operator" />
+                  );
+                }
+
+                // '='
                 return (
-                  <button
-                    key={`${r}-${c}`}
-                    onClick={() => {
-                      if (btn === '←') backspace();
-                      else if (btn === '=') performOp('=');
-                      else if (['+','-'].includes(btn)) performOp(btn);
-                      else inputValue(btn);
-                    }}
-                    className={`${style} text-white font-medium text-xl rounded-lg aspect-square flex items-center justify-center`}
-                  >
-                    {btn}
-                  </button>
+                  <KeyButton key={key} label={key} onClick={handleEquals} variant="equals" />
                 );
               })}
             </div>
@@ -107,25 +168,15 @@ export default function Calculator() {
         </div>
       </div>
 
-      {/* Card adicional con botones especiales */}
-      <div className="mt-6 bg-gray-800 rounded-xl shadow-lg p-4">
+      {/* Card: Preset adjustments */}
+      <div className="bg-gray-800 rounded-xl shadow-lg p-4">
         <div className="grid grid-cols-3 gap-2">
-          {extraButtons.map(key => (
-            <button
-              key={key}
-              onClick={() => {
-                setDisplay(prev => {
-                  const before = parseInt(prev, 10);
-                  const delta = ['E', 'F', 'G'].includes(key) ? 900 : 300;
-                  const newVal = before - delta >= 0 ? before - delta : 0;
-                  setLastOpText(`${key}: ${before} - ${delta} = ${newVal}`);
-                  return String(newVal);
-                });
-              }}
-              className="bg-gray-700 hover:bg-gray-600 text-white font-medium text-lg rounded-lg aspect-square flex items-center justify-center"
-            >
-              {key}
-            </button>
+          {presets.map(({ label, delta }) => (
+            <KeyButton
+              key={label}
+              label={label}
+              onClick={() => presetHandler(delta, label)}
+            />
           ))}
         </div>
       </div>
