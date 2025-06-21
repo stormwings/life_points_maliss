@@ -2,11 +2,14 @@
 import React, { useCallback, useMemo, useState } from 'react';
 
 /** Generic square button (uniform color) */
-function KeyButton({ label, onClick }) {
+function KeyButton({ label, onClick, disabled = false }) {
   return (
     <button
       onClick={onClick}
-      className="bg-gray-700 hover:bg-gray-600 text-white font-medium text-xl rounded-lg aspect-square flex items-center justify-center"
+      disabled={disabled}
+      className={`bg-gray-700 text-white font-medium text-xl rounded-lg aspect-square flex items-center justify-center ${
+        disabled ? 'opacity-40 pointer-events-none' : 'hover:bg-gray-600'
+      }`}
     >
       {label}
     </button>
@@ -30,11 +33,10 @@ export default function Calculator() {
   const [pendingOp, setPendingOp] = useState(null); // '+' | '-' | null
   const [lastOp, setLastOp] = useState('');
   const [history, setHistory] = useState([]); // stack of previous lp values
+  const [disabledPresets, setDisabledPresets] = useState(new Set());
 
   /* Helpers */
-  const pushHistory = useCallback((prev) => {
-    setHistory((h) => [...h, prev]);
-  }, []);
+  const pushHistory = useCallback((prev) => setHistory((h) => [...h, prev]), []);
 
   const flushBuffer = useCallback(() => {
     if (!buffer) return 0;
@@ -43,30 +45,32 @@ export default function Calculator() {
     return val;
   }, [buffer]);
 
-  const applyPending = useCallback((operand) => {
-    if (!pendingOp) return;
-    const start = lp;
-    const result = pendingOp === '+' ? start + operand : start - operand;
-    pushHistory(start);
-    setLastOp(`${start} ${pendingOp} ${operand} = ${result}`);
-    setLp(Math.max(result, 0));
-  }, [lp, pendingOp, pushHistory]);
+  const applyPending = useCallback(
+    (operand) => {
+      if (!pendingOp) return;
+      const start = lp;
+      const result = pendingOp === '+' ? start + operand : start - operand;
+      pushHistory(start);
+      setLastOp(`${start} ${pendingOp} ${operand} = ${result}`);
+      setLp(Math.max(result, 0));
+    },
+    [lp, pendingOp, pushHistory]
+  );
 
   /* Handlers */
-  const handleDigit = useCallback((d) => {
-    setBuffer((prev) => (prev === '0' ? d : prev + d));
-  }, []);
+  const handleDigit = useCallback((d) => setBuffer((prev) => (prev === '0' ? d : prev + d)), []);
 
-  const handleBack = useCallback(() => {
-    setBuffer((prev) => (prev.length > 1 ? prev.slice(0, -1) : ''));
-  }, []);
+  const handleBack = useCallback(() => setBuffer((prev) => (prev.length > 1 ? prev.slice(0, -1) : '')), []);
 
-  const handleOperator = useCallback((op) => {
-    const operand = flushBuffer();
-    if (operand) applyPending(operand);
-    setLastOp(`${lp} ${op}`);
-    setPendingOp(op);
-  }, [flushBuffer, applyPending, lp]);
+  const handleOperator = useCallback(
+    (op) => {
+      const operand = flushBuffer();
+      if (operand) applyPending(operand);
+      setLastOp(`${lp} ${op}`);
+      setPendingOp(op);
+    },
+    [flushBuffer, applyPending, lp]
+  );
 
   const handleEquals = useCallback(() => {
     const operand = flushBuffer();
@@ -76,14 +80,18 @@ export default function Calculator() {
     }
   }, [flushBuffer, applyPending, pendingOp]);
 
-  const presetHandler = useCallback((delta, label) => {
-    setLp((prev) => {
-      const next = Math.max(prev - delta, 0);
-      pushHistory(prev);
-      setLastOp(`${label}: ${prev} - ${delta} = ${next}`);
-      return next;
-    });
-  }, [pushHistory]);
+  const presetHandler = useCallback(
+    (delta, label) => {
+      setLp((prev) => {
+        const next = Math.max(prev - delta, 0);
+        pushHistory(prev);
+        setLastOp(`${label}: ${prev} - ${delta} = ${next}`);
+        return next;
+      });
+      setDisabledPresets((s) => new Set([...s, label]));
+    },
+    [pushHistory]
+  );
 
   const undoHandler = useCallback(() => {
     setHistory((h) => {
@@ -103,25 +111,36 @@ export default function Calculator() {
     setLastOp('Reset → 8000');
   }, [lp, pushHistory]);
 
+  const resetPresetsHandler = useCallback(() => {
+    setDisabledPresets(new Set());
+    setLastOp('Presets re‑enabled');
+  }, []);
+
   /* Derived */
   const displayValue = buffer || String(lp);
 
-  const keypadRows = useMemo(() => [
-    ['1', '2', '3', '←'],
-    ['4', '5', '6', '+'],
-    ['7', '8', '9', '-'],
-    ['0', '00', '000', '='],
-  ], []);
+  const keypadRows = useMemo(
+    () => [
+      ['1', '2', '3', '←'],
+      ['4', '5', '6', '+'],
+      ['7', '8', '9', '-'],
+      ['0', '00', '000', '='],
+    ],
+    []
+  );
 
-  const presets = useMemo(() => [
-    { label: 'A', delta: 300 },
-    { label: 'B', delta: 300 },
-    { label: 'C', delta: 300 },
-    { label: 'D', delta: 300 },
-    { label: 'E', delta: 900 },
-    { label: 'F', delta: 900 },
-    { label: 'G', delta: 900 },
-  ], []);
+  const presets = useMemo(
+    () => [
+      { label: 'A', delta: 300 },
+      { label: 'B', delta: 300 },
+      { label: 'C', delta: 300 },
+      { label: 'D', delta: 300 },
+      { label: 'E', delta: 900 },
+      { label: 'F', delta: 900 },
+      { label: 'G', delta: 900 },
+    ],
+    []
+  );
 
   /* Render */
   return (
@@ -144,11 +163,17 @@ export default function Calculator() {
       </div>
 
       {/* Preset Card */}
-      <div className="bg-gray-800 rounded-xl shadow-lg p-4">
+      <div className="bg-gray-800 rounded-xl shadow-lg p-4 space-y-2">
         <div className="grid grid-cols-3 gap-2">
           {presets.map(({ label, delta }) => (
-            <KeyButton key={label} label={label} onClick={() => presetHandler(delta, label)} />
+            <KeyButton
+              key={label}
+              label={label}
+              disabled={disabledPresets.has(label)}
+              onClick={() => presetHandler(delta, label)}
+            />
           ))}
+          <KeyButton label="Reset P" onClick={resetPresetsHandler} />
         </div>
       </div>
 
