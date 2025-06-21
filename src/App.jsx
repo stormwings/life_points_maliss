@@ -1,11 +1,11 @@
-function App() {
-  return (
-    <>
-      <div className="bg-blue-500 text-white p-4 rounded">
-        Tailwind CSS v3 is alive!
-      </div>
-    </>
-  )
-}
+import Layout from './components/Layout';
 
-export default App
+export default function App() {
+  return (
+    <Layout>
+      <div className="flex-1 flex items-center justify-center p-4">
+        <h1 className="text-2xl font-bold">Welcome to My MVP Template</h1>
+      </div>
+    </Layout>
+  );
+}
