@@ -1,75 +1,74 @@
-# My MVP Template
+# Life Points — Maliss (React + Vite + Capacitor)
 
-Plantilla standalone de React + Vite + Capacitor (Android). Clona este repo para cada nueva mini-app.
+A minimal, production-ready **Life Points calculator** optimized for the **Maliss** deck.
+Built with **React 19**, **Vite 6**, **TailwindCSS 3**, and **Capacitor 7** to ship **Android / iOS / Web** from a single codebase.
 
-## Requisitos del sistema
+This repo is intentionally clean and componentized so you can **clone and retheme** it into other calculators or lightweight mobile/web apps.
 
-Antes de empezar, asegúrate de tener instaladas estas herramientas:
+---
 
-- **Sistemas operativos**  
-  Windows 10/11, macOS (versión 12 en adelante) o Linux (distribución reciente).
+## Features
 
-- **Node.js**  
-  - Versión mínima: **24.2.x**  
-  - Gestiona paquetes con **npm** (incluido con Node.js).
+* Instant UI with Vite + React 19
+* Capacitor 7 targets Android (iOS ready to add), plus web
+* Tailwind utility styling; dark, compact, mobile-first
 
-- **Git**  
-  - Para clonar y gestionar el repositorio.
+---
 
-- **Android Studio**  
-  - Versión: **Meerkat Feature Drop (2024.3.2 Patch 1)** o posterior.  
-  - Incluye el **Android SDK** y el **Android Emulator** por defecto.
+## Tech Stack
 
-- **Java / JDK**  
-  - Versión: **20.0.1** (OpenJDK o Oracle JDK).  
-  - Configura `JAVA_HOME` apuntando a tu instalación del JDK. (Java a veces lo instala automaticamente)
-  - Apache NetBeans IDE 26: Configura algunas cosas globales por defecto (opcional)
+* **Frontend:** React 19, Vite 6, TailwindCSS 3
+* **Bridge:** Capacitor 7 (`@capacitor/core`, `@capacitor/android`)
+* **Tooling:** ESLint 9, npm-run-all, cross-env, shx
 
-- **Emulador Android**  
-  - Puedes usar el AVD que trae Android Studio por defecto.  
-  - Recomendado: API nivel 33 (Android 13) o superior.
+---
 
-## Setup
+## Getting Started
 
-1. Clona el repositorio:
-   ```bash
-   git clone https://github.com/your-org/my-mvp-template.git my-new-app
-   cd my-new-app
-   ```
-2. Instala dependencias y herramientas:
-   ```bash
-   npm install
-   ```
+### Prerequisites
 
-## Scripts disponibles
+* **Node.js 20+** and **npm 9+**
+* For Android: **Android Studio** + SDK, device/emulator with USB debugging
+* (Optional) Java 17 if Gradle requires it
 
-- **`npm run dev`**  
-  Copia la config de dev y arranca Vite con hot-reload:
-  ```bash
-  npm run dev
-  ```
+### Install
 
-- **`npm run android:dev`**  
-  Desarrollo en Android con live-reload:
-  ```bash
-  npm run android:dev
-  ```
+```bash
+git clone <your-fork-url> life_points_maliss
+cd life_points_maliss
+npm i
+```
 
-- **`npm run android:release`**  
-  Build web prod y abre Android Studio:
-  ```bash
-  npm run android:release
-  ```
+---
 
-## Extras
+### Web (Dev)
 
-- Añade plugins nativos:
-  ```bash
-  npm install @capacitor/<plugin-name>
-  npm run sync:android
-  ```
-- Limpieza de caché Android:
-  ```bash
-  adb uninstall com.tuempresa.app
-  npm run android:dev
-  ```
+```bash
+npm run dev
+# visit the host shown by Vite (e.g., http://localhost:5173)
+```
+
+### Web (Build)
+
+```bash
+npm run build
+# output in dist/
+```
+
+### Android (Dev)
+
+```bash
+npm run android:dev
+# This runs Vite dev server and opens the Android project in Android Studio.
+# In Android Studio, Run ▶ to install on device/emulator; it will connect to the dev server.
+```
+
+### Android (Release flow)
+
+```bash
+npm run android:release
+# Builds web assets (prod), syncs them to the native project and opens Android Studio.
+# Generate signed APK/AAB from Android Studio as usual.
+```
+
+> **iOS**: not included in `package.json` yet, but you can add `@capacitor/ios`, run `npx cap add ios`, then replicate the Android scripts for iOS.
